@@ -1,0 +1,60 @@
+---
+- name: Déploiement de l'application quiz-ansible
+  hosts: rocky
+  become: true
+
+  tasks:
+    - name: Mettre à jour les paquets dnf
+      dnf:
+        name: "*"
+        state: latest
+
+    - name: Installer git
+      dnf:
+        name: git
+        state: present
+
+    - name: Télécharger le script d'installation Node.js
+      get_url:
+        url: https://rpm.nodesource.com/setup_23.x
+        dest: /tmp/nodesource_setup.sh
+        mode: "0755"
+
+    - name: Exécuter le script téléchargé
+      command: /tmp/nodesource_setup.sh
+      args:
+        creates: /etc/yum.repos.d/nodesource-nodejs.repo
+
+    - name: Installer nodejs
+      dnf:
+        name: nodejs
+        state: present
+
+    - name: Cloner le dépôt Git dans /opt/quiz-ansible
+      git:
+        repo: "https://gitlab.com/ftutorials-labs/quiz-ansible.git"
+        dest: /opt/quiz-ansible
+        force: yes
+
+    - name: Installer les dépendances npm install
+      npm:
+        path: /opt/quiz-ansible
+
+    - name: Compiler l'app avec npm run build
+      command:
+        cmd: npm run build
+        chdir: /opt/quiz-ansible
+      args:
+        creates: /opt/quiz-ansible/dist
+
+    - name: Installer serve en global avec le module npm
+      npm:
+        name: serve
+        global: yes
+
+    - name: Lancer l'app en tâche de fond avec shell
+      shell: "nohup serve -s dist > /dev/null 2>&1 &"
+      args:
+        chdir: /opt/quiz-ansible
+      async: 3600
+      poll: 0

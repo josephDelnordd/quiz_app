@@ -1,0 +1,87 @@
+---
+- name: Create script2.sh on Ansible and transfer/execute on remote machines
+  hosts: all
+  tasks:
+    # ========== SECTION 1 : Créer le script sur localhost ==========
+    - name: Create script2.sh on Ansible server
+      ansible.builtin.copy:
+        dest: /root/script2.sh
+        content: |
+          #!/bin/bash
+          # Script qui crée un fichier vide /root/test2
+          touch /root/test2
+          echo "File /root/test2 created successfully"
+        mode: "0755"
+      delegate_to: localhost
+      run_once: true
+      register: script_created
+
+    - name: Display script creation confirmation
+      ansible.builtin.debug:
+        msg: "Script /root/script2.sh created successfully"
+      delegate_to: localhost
+      run_once: true
+
+    - name: Verify script was created
+      ansible.builtin.stat:
+        path: /root/script2.sh
+      delegate_to: localhost
+      run_once: true
+      register: script_stat
+
+    - name: Show script content
+      ansible.builtin.slurp:
+        src: /root/script2.sh
+      delegate_to: localhost
+      run_once: true
+      register: script_content
+
+    - name: Display script content
+      ansible.builtin.debug:
+        msg: "Script content:\n{{ script_content['content'] | b64decode }}"
+      delegate_to: localhost
+      run_once: true
+
+    # ========== SECTION 2 : Transférer et exécuter sur clients ==========
+    - name: Copy script2.sh to remote machines
+      ansible.builtin.copy:
+        src: /root/script2.sh
+        dest: /root/script2.sh
+        mode: "0755"
+      register: script_copy
+
+    - name: Execute script2.sh
+      ansible.builtin.shell:
+        cmd: /root/script2.sh
+      register: script_output
+
+    - name: Display script output
+      ansible.builtin.debug:
+        msg: "Script executed on {{ inventory_hostname }}:\n{{ script_output.stdout }}"
+
+    - name: Verify /root/test2 was created
+      ansible.builtin.stat:
+        path: /root/test2
+      register: test2_file
+
+    - name: Show verification result
+      ansible.builtin.debug:
+        msg: "File /root/test2 exists on {{ inventory_hostname }}: {{ test2_file.stat.exists }}"
+
+    - name: Check if file is empty
+      ansible.builtin.shell:
+        cmd: "[ ! -s /root/test2 ] && echo 'File is empty' || echo 'File is not empty'"
+      register: file_check
+
+    - name: Show file check result
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: {{ file_check.stdout }}"
+
+    - name: List all test files
+      ansible.builtin.shell:
+        cmd: ls -la /root/test*
+      register: test_files
+
+    - name: Show test files
+      ansible.builtin.debug:
+        msg: "Test files on {{ inventory_hostname }}:\n{{ test_files.stdout }}"

@@ -1,0 +1,52 @@
+---
+- name: Copier un fichier vers machines clientes
+  hosts: all
+  become: true
+
+  vars:
+    source_file: /root/sdv.conf
+    dest_path: /tmp
+    file_owner: root
+    file_group: root
+    file_mode: "0755"
+
+  tasks:
+    - name: Create source file
+      ansible.builtin.copy:
+        content: |
+          # Configuration SDV
+          [general]
+          name=sdv-service
+          version=1.0.0
+
+          [network]
+          host=0.0.0.0
+          port=8080
+
+          [database]
+          type=sqlite
+          path=/var/lib/sdv/database.db
+        dest: "{{ source_file }}"
+        owner: "{{ file_owner }}"
+        group: "{{ file_group }}"
+        mode: "{{ file_mode }}"
+      delegate_to: localhost
+      changed_when: false
+
+    - name: Copie du fichier
+      ansible.builtin.copy:
+        src: "{{ source_file }}"
+        dest: "{{ dest_path }}"
+        owner: "{{ file_owner }}"
+        group: "{{ file_group }}"
+        mode: "{{ file_mode }}"
+      register: copy_result
+
+    - name: Display result
+      ansible.builtin.debug:
+        msg: |
+          ✓ File copied successfully
+          - Source: {{ source_file }}
+          - Destination: {{ dest_path }}/{{ source_file | basename }}
+          - Host: {{ inventory_hostname }}
+          - Status: {{ 'COPIED' if copy_result.changed else 'ALREADY EXISTS' }}

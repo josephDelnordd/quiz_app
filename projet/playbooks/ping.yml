@@ -1,0 +1,7 @@
+---
+- name: Ping hosts
+  hosts: localhost
+
+  tasks:
+    - name: Test connectivity with ping
+      ping:

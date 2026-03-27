@@ -1,0 +1,76 @@
+---
+- name: Afficher l'état d'activité des machines distantes
+  hosts: all
+  become: true
+  gather_facts: true # Assurez-vous que les faits sont collectés pour obtenir des informations sur le système
+
+  tasks:
+    - name: Check if uptime command exists
+      ansible.builtin.command:
+        cmd: which uptime
+      register: uptime_check
+      failed_when: false # Ne pas échouer si la commande n'est pas trouvée
+      changed_when: false # Ne pas marquer comme changé si la commande est trouvée ou non
+
+    - name: Install uptime if not found (Debian/Ubuntu)
+      ansible.builtin.apt:
+        name: procps
+        state: present
+        update_cache: true
+      when:
+        - uptime_check.rc != 0
+        - ansible_os_family == "Debian"
+
+    - name: Install uptime if not found (RedHat/Rocky)
+      ansible.builtin.yum:
+        name: procps-ng
+        state: present
+      when:
+        - uptime_check.rc != 0
+        - ansible_os_family == "RedHat"
+
+    - name: Get uptime information
+      ansible.builtin.command:
+        cmd: uptime
+      register: uptime_result
+      changed_when: false
+      ignore_errors: true
+
+    - name: Create uptime report file
+      ansible.builtin.copy:
+        content: |
+          ╔════════════════════════════════════════════════════════════╗
+          ║                    UPTIME INFORMATION                       ║
+          ╚════════════════════════════════════════════════════════════╝
+
+          🖥️  Hostname: {{ inventory_hostname }}
+          📊 Distribution: {{ ansible_distribution }} {{ ansible_distribution_version }}
+          🔧 Kernel: {{ ansible_kernel }}
+          ⏱️  Uptime:
+          {{ uptime_result.stdout if uptime_result.rc == 0 else 'Command uptime not available' }}
+
+          📈 System Information:
+          - CPU Cores: {{ ansible_processor_vcpus }}
+          - Total Memory: {{ (ansible_memtotal_mb / 1024) | round(2) }} GB
+          - Total Disk: {{ (ansible_mounts[0].size_total / 1024 / 1024 / 1024) | round(2) }} GB
+
+          🌐 Network:
+          - IP Address: {{ ansible_default_ipv4.address }}
+          - MAC Address: {{ ansible_default_ipv4.macaddress }}
+
+          ═══════════════════════════════════════════════════════════════
+        dest: /tmp/uptime_report_{{ inventory_hostname }}.txt
+        owner: root
+        group: root
+        mode: "0644"
+      register: report_file
+
+    - name: Display uptime report
+      ansible.builtin.command:
+        cmd: cat /tmp/uptime_report_{{ inventory_hostname }}.txt
+      register: report_content
+      changed_when: false
+
+    - name: Print report
+      ansible.builtin.debug:
+        var: report_content.stdout_lines

@@ -1,0 +1,13 @@
+---
+- name: Test command module with pipe
+  hosts: client1
+  tasks:
+    - name: Try to use pipe with command module
+      ansible.builtin.command:
+        cmd: cat /etc/passwd | grep root
+      register: result
+      ignore_errors: true
+
+    - name: Show result
+      ansible.builtin.debug:
+        msg: "Command output:\n{{ result.stdout }}\nError: {{ result.stderr }}"

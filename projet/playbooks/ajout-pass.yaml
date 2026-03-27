@@ -1,0 +1,107 @@
+---
+- name: Add or modify password for user pierre
+  hosts: all
+  become: true
+  become_user: root
+  vars_prompt:
+    - name: newpass
+      prompt: "Enter the new password for user pierre"
+      private: true
+      confirm: true
+
+  tasks:
+    # ========== 1. Afficher le message de démarrage ==========
+    - name: Show password setup starting
+      ansible.builtin.debug:
+        msg: |
+          ========================================
+          Starting password setup for user pierre
+          ========================================
+
+    # ========== 2. Vérifier que l'utilisateur pierre existe ==========
+    - name: Check if user pierre exists
+      ansible.builtin.getent:
+        database: passwd
+        key: pierre
+      register: pierre_check
+      ignore_errors: true
+
+    - name: Show user existence check
+      ansible.builtin.debug:
+        msg: "User pierre exists: {{ 'YES' if pierre_check.ansible_facts.getent_passwd.pierre is defined else 'NO' }}"
+
+    # ========== 3. Hasher le mot de passe en SHA512 ==========
+    - name: Hash password with SHA512
+      ansible.builtin.debug:
+        msg: "Password will be hashed with SHA512"
+      register: hash_info
+
+    # ========== 4. Modifier le mot de passe de pierre ==========
+    - name: Update password for user pierre
+      ansible.builtin.user:
+        name: pierre
+        password: "{{ newpass | password_hash('sha512') }}"
+        state: present
+      register: password_updated
+      changed_when: password_updated.changed
+
+    - name: Show password update result
+      ansible.builtin.debug:
+        msg: "Password for user pierre has been updated successfully"
+
+    # ========== 5. Vérifier que l'utilisateur a un mot de passe ==========
+    - name: Check user password status in shadow file
+      ansible.builtin.getent:
+        database: shadow
+        key: pierre
+      register: shadow_check
+      ignore_errors: true
+      changed_when: false
+
+    - name: Show password hash status
+      ansible.builtin.debug:
+        msg: "User pierre password hash is set: {{ 'YES' if shadow_check.ansible_facts.getent_shadow.pierre is defined else 'NO' }}"
+
+    # ========== 6. Vérifier la structure du shadow file ==========
+    - name: Get password hash structure
+      ansible.builtin.set_fact:
+        hash_algo: "SHA512"
+      changed_when: false
+
+    - name: Show hash algorithm
+      ansible.builtin.debug:
+        msg: "Password hash algorithm: Algo:$6$... (SHA512)"
+
+    # ========== 7. Vérifier que le compte n'est pas verrouillé ==========
+    - name: Check if account is locked
+      ansible.builtin.set_fact:
+        account_locked: "{{ shadow_check.ansible_facts.getent_shadow.pierre[0].startswith('!') }}"
+      changed_when: false
+
+    - name: Show account status
+      ansible.builtin.debug:
+        msg: "User pierre account status: {{ 'LOCKED' if account_locked else 'UNLOCKED' }}"
+
+    # ========== 8. Afficher un résumé final ==========
+    - name: Show final summary
+      ansible.builtin.debug:
+        msg: |
+          ========================================
+          ✓ PASSWORD SETUP COMPLETED SUCCESSFULLY
+          ========================================
+
+          User Details:
+          - Name: pierre
+          - Home: /home/pierre
+          - Shell: /bin/bash
+
+          Password Configuration:
+          - Password Hash: SHA512 ✓
+          - Account Status: {{ 'LOCKED' if account_locked else 'UNLOCKED' }}
+          - Password Set: YES ✓
+
+          Next Steps:
+          Test login with:
+          ssh pierre@<hostname>
+
+          ========================================

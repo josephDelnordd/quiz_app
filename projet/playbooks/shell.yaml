@@ -1,0 +1,12 @@
+---
+- name: Test shell module with pipe
+  hosts: client1
+  tasks:
+    - name: Use pipe with shell module
+      ansible.builtin.shell:
+        cmd: cat /etc/passwd | grep root
+      register: result
+
+    - name: Show result
+      ansible.builtin.debug:
+        msg: "Shell output:\n{{ result.stdout }}"

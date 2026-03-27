@@ -1,0 +1,33 @@
+---
+- name: Créer dynamiquement un fichier
+  hosts: all
+  become: true
+
+  vars:
+    nom_fichier: toto
+    fichier_path: /tmp
+    fichier_owner: root
+    fichier_group: root
+    fichier_mode: "0644"
+
+  tasks:
+    - name: Create empty file
+      ansible.builtin.file:
+        path: "{{ fichier_path }}/{{ nom_fichier }}.log"
+        state: touch
+        owner: "{{ fichier_owner }}"
+        group: "{{ fichier_group }}"
+        mode: "{{ fichier_mode }}"
+      register: file_created
+
+    - name: Display result
+      ansible.builtin.debug:
+        msg: |
+          ✓ File created successfully
+          - Filename: {{ nom_fichier }}.log
+          - Path: {{ fichier_path }}/{{ nom_fichier }}.log
+          - Owner: {{ fichier_owner }}
+          - Group: {{ fichier_group }}
+          - Mode: {{ fichier_mode }}
+          - Host: {{ inventory_hostname }}
+          - Status: {{ 'CREATED' if file_created.changed else 'ALREADY EXISTS' }}

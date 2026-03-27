@@ -1,0 +1,43 @@
+---
+- name: Diagnostic des permissions
+  hosts: client1,client2
+  tasks:
+    - name: Check ansible user
+      ansible.builtin.shell:
+        cmd: whoami && id
+      register: user_info
+
+    - name: Display ansible user
+      ansible.builtin.debug:
+        msg: "{{ user_info.stdout_lines }}"
+
+    - name: Create file /tmp/vinci
+      ansible.builtin.file:
+        path: /tmp/vinci
+        state: touch
+        mode: "0444"
+
+    - name: Check file ownership and permissions
+      ansible.builtin.stat:
+        path: /tmp/vinci
+      register: file_stat
+
+    - name: Debug file_stat structure
+      ansible.builtin.debug:
+        var: file_stat
+
+    - name: Try write as nobody
+      ansible.builtin.shell:
+        cmd: echo "test" >> /tmp/vinci
+      become_user: nobody
+      ignore_errors: true
+      register: write_test
+
+    - name: Show write result
+      ansible.builtin.debug:
+        msg: "Return code: {{ write_test.rc }} (0=success, 1=failure)"
+
+    - name: Show stderr if failed
+      ansible.builtin.debug:
+        msg: "Error: {{ write_test.stderr }}"
+      when: write_test.rc != 0

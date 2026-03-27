@@ -1,0 +1,146 @@
+---
+- name: Complete cron job setup - Create script and schedule it
+  hosts: client1
+  become: true
+  become_user: root # s'assurer que les tâches cron sont créées pour l'utilisateur root
+  tasks:
+    # ========== 1. Mettre à jour APT ==========
+    - name: Update APT package list
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600 # Cache valid for 1 hour
+      register: apt_update
+
+    - name: Show APT update result
+      ansible.builtin.debug:
+        msg: "APT cache updated successfully"
+
+    # ========== 2. Installer cron ==========
+    - name: Install cron package
+      ansible.builtin.apt:
+        name: cron
+        state: present
+      register: cron_install
+
+    - name: Show cron installation result
+      ansible.builtin.debug:
+        msg: "Cron package installed successfully"
+
+    # ========== 3. S'assurer que le service cron est actif ==========
+    - name: Ensure cron service is running
+      ansible.builtin.service:
+        name: cron
+        state: started
+        enabled: true
+      register: cron_service
+
+    - name: Show cron service status
+      ansible.builtin.debug:
+        msg: "Cron service is running and enabled"
+
+    # ========== 4. Créer le script1.sh ==========
+    - name: Create script1.sh on client1
+      ansible.builtin.copy:
+        dest: /root/script1.sh
+        content: |
+          #!/bin/bash
+          # Script qui crée un fichier vide /root/test1
+          touch /root/test1
+          echo "File /root/test1 created at $(date)" >> /root/test1.log
+        mode: "0755"
+        owner: root
+        group: root
+      register: script_created
+
+    - name: Verify script1.sh was created
+      ansible.builtin.stat:
+        path: /root/script1.sh
+      register: script_stat
+
+    - name: Show script creation status
+      ansible.builtin.debug:
+        msg: "Script /root/script1.sh created: {{ script_stat.stat.exists }} (mode: {{ script_stat.stat.mode }})"
+
+    - name: Display script1.sh content
+      ansible.builtin.slurp:
+        src: /root/script1.sh
+      register: script_content
+
+    - name: Show script content
+      ansible.builtin.debug:
+        msg: "Script content:\n{{ script_content['content'] | b64decode }}"
+
+    # ========== 5. Tester le script ==========
+    - name: Test script1.sh execution
+      ansible.builtin.command:
+        cmd: /root/script1.sh
+      register: script_test
+      changed_when: false
+      check_mode: false
+
+    - name: Show script test result
+      ansible.builtin.debug:
+        msg: "Script executed successfully"
+
+    # ========== 6. Planifier la tâche cron ==========
+    - name: Schedule cron job - Run script1.sh every Monday at 15:10
+      ansible.builtin.cron:
+        name: "Run script1.sh every Monday at 15:10"
+        weekday: "1" # 0=Sunday, 1=Monday, ..., 6=Saturday
+        hour: "15"
+        minute: "10"
+        job: "/root/script1.sh"
+        user: root
+        state: present
+      register: cron_scheduled
+
+    - name: Show cron scheduling result
+      ansible.builtin.debug:
+        msg: "Cron job scheduled successfully"
+
+    # ========== 7. Vérifier la tâche cron ==========
+    - name: List all cron jobs (crontab -l)
+      ansible.builtin.command:
+        cmd: crontab -l
+      register: crontab_list
+      ignore_errors: true # Ignore errors if no crontab exists
+      changed_when: false
+
+    - name: Show current crontab
+      ansible.builtin.debug:
+        msg: "Current crontab:\n{{ crontab_list.stdout if crontab_list.stdout else 'No crontab found via crontab -l' }}"
+
+    # ========== 8. Vérifier dans le répertoire cron ==========
+    - name: Check cron files in /var/spool/cron/crontabs/
+      ansible.builtin.command:
+        cmd: ls -la /var/spool/cron/crontabs/
+      register: cron_files
+      changed_when: false
+
+    - name: Show cron files
+      ansible.builtin.debug:
+        msg: "Cron files:\n{{ cron_files.stdout }}"
+
+    # ========== 9. Vérifier le fichier root crontab ==========
+    - name: Check /var/spool/cron/crontabs/root content
+      ansible.builtin.command:
+        cmd: cat /var/spool/cron/crontabs/root
+      register: root_crontab
+      ignore_errors: true
+      changed_when: false
+
+    - name: Show root crontab content
+      ansible.builtin.debug:
+        msg: "Root crontab content:\n{{ root_crontab.stdout if root_crontab.stdout else 'File does not exist or is empty' }}"
+
+    # ========== 10. Vérifier avec grep ==========
+    - name: Verify cron job was added
+      ansible.builtin.command:
+        cmd: grep -r "script1.sh" /var/spool/cron/crontabs/
+      register: cron_verify
+      changed_when: false
+      ignore_errors: true
+
+    - name: Show verification result
+      ansible.builtin.debug:
+        msg: "{{ cron_verify.stdout if cron_verify.rc == 0 else '✗ Cron job NOT found' }}"

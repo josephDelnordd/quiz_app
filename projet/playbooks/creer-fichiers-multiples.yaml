@@ -1,0 +1,29 @@
+---
+- name: Créer plusieurs fichiers
+  hosts: all
+  become: true
+
+  vars:
+    fichiers:
+      - { nom: "app", chemin: "/tmp" }
+      - { nom: "config", chemin: "/etc" }
+      - { nom: "backup", chemin: "/var/log" }
+
+  tasks:
+    - name: Create multiple files
+      ansible.builtin.file:
+        path: "{{ item.chemin }}/{{ item.nom }}.log"
+        state: touch
+        owner: root
+        group: root
+        mode: "0644"
+      loop: "{{ fichiers }}"
+      register: files_created
+
+    - name: Display created files
+      ansible.builtin.debug:
+        msg: |
+          ✓ Files created:
+          {% for file in files_created.results %}
+          - {{ file.item.chemin }}/{{ file.item.nom }}.log ({{ 'CREATED' if file.changed else 'EXISTS' }})
+          {% endfor %}

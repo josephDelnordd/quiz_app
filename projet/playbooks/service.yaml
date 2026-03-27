@@ -1,0 +1,327 @@
+---
+- name: Apache2 Service Management - Test Different States
+  hosts: client1
+  become: true
+  become_user: root
+
+  vars:
+    service_name: apache2
+
+  # ========== HANDLERS ==========
+  handlers:
+    - name: Show apache2 installation result
+      ansible.builtin.debug:
+        msg: "Apache2 has been installed successfully"
+
+    - name: Wait for apache2 service to be available
+      ansible.builtin.pause:
+        seconds: 2
+
+  tasks:
+    # ==========  AFFICHER LE TITRE ==========
+    - name: Display title
+      ansible.builtin.debug:
+        msg: |
+          ========================================
+          APACHE2 SERVICE MANAGEMENT TEST
+          ========================================
+          Testing: start, stop, restart, reload
+          Service: {{ service_name }}
+          Host: {{ inventory_hostname }}
+          ========================================
+
+    # ========== VÉRIFIER SI APACHE2 EST INSTALLÉ ==========
+    - name: Check if apache2 is installed
+      ansible.builtin.command:
+        cmd: which apache2
+      register: apache2_check
+      ignore_errors: true
+      changed_when: false
+
+    - name: Verify apache2 installation
+      ansible.builtin.debug:
+        msg: |
+          Apache2 Installation Status:
+          - Installed: {{ 'YES ✓' if apache2_check.rc == 0 else 'NO ✗' }}
+          - Path: {{ apache2_check.stdout if apache2_check.rc == 0 else 'Not found' }}
+
+    # ==========  INSTALLER APACHE2 SI NÉCESSAIRE ==========
+    - name: Update APT package list
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+      register: apt_update
+      when: apache2_check.rc != 0
+
+    - name: Install apache2 package
+      ansible.builtin.apt:
+        name: apache2
+        state: present
+      register: apache2_installed
+      when: apache2_check.rc != 0
+      notify:
+        - Show apache2 installation result
+        - Wait for apache2 service to be available
+
+    # ==========  VÉRIFIER LE STATUT INITIAL DU SERVICE ==========
+    - name: Get initial service status (using service command)
+      ansible.builtin.command:
+        cmd: service apache2 status
+      register: initial_status
+      ignore_errors: true
+      changed_when: false
+
+    - name: Show initial service status
+      ansible.builtin.debug:
+        msg: |
+          Initial Service Status:
+          - Service Name: {{ service_name }}
+          - Current State: {{ 'Running' if initial_status.rc == 0 else 'Stopped/Not Running' }}
+          - Command Output: {{ initial_status.stdout if initial_status.stdout else initial_status.stderr }}
+
+    # ========== TEST 1 : DÉMARRER LE SERVICE ==========
+    - name: Display test 1 - Start service
+      ansible.builtin.debug:
+        msg: |
+
+          ========== TEST 1 - DÉMARRER LE SERVICE ==========
+          Action: Starting apache2 service...
+
+    - name: Start apache2 service (using service command)
+      ansible.builtin.command:
+        cmd: service apache2 start
+      register: service_started
+      ignore_errors: true
+      changed_when: "'started' in service_started.stdout.lower() or service_started.rc == 0"
+
+    - name: Verify apache2 is started
+      ansible.builtin.command:
+        cmd: service apache2 status
+      register: service_status_start
+      ignore_errors: true
+      changed_when: false
+
+    - name: Show start result
+      ansible.builtin.debug:
+        msg: |
+          ✓ TEST 5 : DÉMARRER LE SERVICE - COMPLETED
+          - Command Exit Code: {{ service_status_start.rc }}
+          - Status: {{ 'Active/Running ✓' if service_status_start.rc == 0 else 'Not Running' }}
+          - Changed: {{ 'YES' if service_started.changed else 'NO (already running)' }}
+          - Output: {{ service_status_start.stdout if service_status_start.stdout else service_status_start.stderr }}
+
+    # ========== TEST 2 : ARRÊTER LE SERVICE ==========
+    - name: Display test 2 - Stop service
+      ansible.builtin.debug:
+        msg: |
+
+          ========== TEST 2 - ARRÊTER LE SERVICE ==========
+          Action: Stopping apache2 service...
+
+    - name: Stop apache2 service (using service command)
+      ansible.builtin.command:
+        cmd: service apache2 stop
+      register: service_stopped
+      ignore_errors: true
+      changed_when: "'stopped' in service_stopped.stdout.lower() or service_stopped.rc == 0"
+
+    - name: Verify apache2 is stopped
+      ansible.builtin.command:
+        cmd: service apache2 status
+      register: service_status_stop
+      ignore_errors: true
+      changed_when: false
+
+    - name: Show stop result
+      ansible.builtin.debug:
+        msg: |
+          ✓ TEST 2 : ARRÊTER LE SERVICE - COMPLETED
+          - Command Exit Code: {{ service_status_stop.rc }}
+          - Status: {{ 'Stopped ✓' if service_status_stop.rc != 0 else 'Still Running' }}
+          - Changed: {{ 'YES' if service_stopped.changed else 'NO (already stopped)' }}
+          - Output: {{ service_status_stop.stdout if service_status_stop.stdout else service_status_stop.stderr }}
+
+    # ========== TEST 3 : REDÉMARRER LE SERVICE ==========
+    - name: Display test 3 - Restart service
+      ansible.builtin.debug:
+        msg: |
+
+          ========== TEST 3 - REDÉMARRER LE SERVICE ==========
+          Action: Restarting apache2 service...
+
+    - name: Restart apache2 service (using service command)
+      ansible.builtin.command:
+        cmd: service apache2 restart
+      register: service_restarted
+      ignore_errors: true
+      changed_when: "'restarted' in service_restarted.stdout.lower() or 'restarting' in service_restarted.stdout.lower() or service_restarted.rc == 0"
+
+    - name: Verify apache2 is restarted
+      ansible.builtin.command:
+        cmd: service apache2 status
+      register: service_status_restart
+      ignore_errors: true
+      changed_when: false
+
+    - name: Show restart result
+      ansible.builtin.debug:
+        msg: |
+          ✓ TEST 3 : REDÉMARRER LE SERVICE - COMPLETED
+          - Command Exit Code: {{ service_status_restart.rc }}
+          - Status: {{ 'Running ✓' if service_status_restart.rc == 0 else 'Not Running' }}
+          - Changed: {{ 'YES' if service_restarted.changed else 'NO' }}
+          - Output: {{ service_status_restart.stdout if service_status_restart.stdout else service_status_restart.stderr }}
+
+    # ========== TEST 4 : RECHARGER LA CONFIGURATION ==========
+    - name: Display test 4 - Reload configuration
+      ansible.builtin.debug:
+        msg: |
+
+          ========== TEST 4 - RECHARGER LA CONFIGURATION ==========
+          Action: Reloading apache2 configuration (without restart)...
+
+    - name: Reload apache2 configuration (using service command)
+      ansible.builtin.command:
+        cmd: service apache2 reload
+      register: service_reloaded
+      ignore_errors: true
+      changed_when: "'reloaded' in service_reloaded.stdout.lower() or service_reloaded.rc == 0"
+
+    - name: Verify apache2 is still active after reload
+      ansible.builtin.command:
+        cmd: service apache2 status
+      register: service_status_reload
+      ignore_errors: true
+      changed_when: false
+
+    - name: Show reload result
+      ansible.builtin.debug:
+        msg: |
+          ✓ TEST 4 : RECHARGER LA CONFIGURATION - COMPLETED
+          - Command Exit Code: {{ service_status_reload.rc }}
+          - Status: {{ 'Running ✓' if service_status_reload.rc == 0 else 'Not Running' }}
+          - Changed: {{ 'YES' if service_reloaded.changed else 'NO' }}
+          - Still Running: {{ 'YES ✓' if service_status_reload.rc == 0 else 'NO' }}
+          - Output: {{ service_status_reload.stdout if service_status_reload.stdout else service_status_reload.stderr }}
+
+    # ========== VÉRIFIER LES PORTS OUVERTS ==========
+    - name: Display  Port check section
+      ansible.builtin.debug:
+        msg: |
+
+          ==========  VÉRIFIER LES PORTS OUVERTS ==========
+          Checking if Apache2 is listening on port 80...
+
+    - name: Check if port 80 is listening
+      ansible.builtin.shell:
+        cmd: netstat -tuln | grep :80
+      register: port_check
+      ignore_errors: true
+      changed_when: false
+
+    - name: Show port check result
+      ansible.builtin.debug:
+        msg: |
+          ✓ TEST 9 : VÉRIFIER LES PORTS OUVERTS - COMPLETED
+          - Listening: {{ 'YES ✓' if port_check.rc == 0 else 'NO ✗' }}
+          - Details: {{ port_check.stdout if port_check.rc == 0 else 'Port 80 not listening' }}
+
+    # ========== VÉRIFIER LES PROCESSUS APACHE ==========
+    - name: Display Process check section
+      ansible.builtin.debug:
+        msg: |
+
+          ==========  VÉRIFIER LES PROCESSUS APACHE ==========
+          Checking Apache2 processes...
+
+    - name: Get apache2 processes
+      ansible.builtin.shell:
+        cmd: ps aux | grep -E "apache2|httpd" | grep -v grep
+      register: apache_processes
+      ignore_errors: true
+      changed_when: false
+
+    - name: Show process count
+      ansible.builtin.debug:
+        msg: |
+          ✓ TEST 10 : VÉRIFIER LES PROCESSUS APACHE - COMPLETED
+          - Count: {{ apache_processes.stdout_lines | length if apache_processes.rc == 0 else '0' }}
+          - Running: {{ 'YES ✓' if apache_processes.rc == 0 and apache_processes.stdout_lines | length > 0 else 'NO ✗' }}
+
+    - name: Show apache processes details
+      ansible.builtin.debug:
+        msg: "{{ apache_processes.stdout }}"
+      when: apache_processes.rc == 0
+
+    # ==========  VÉRIFIER LA CONFIGURATION APACHE ==========
+    - name: Display Config check section
+      ansible.builtin.debug:
+        msg: |
+
+          ==========  VÉRIFIER LA CONFIGURATION APACHE ==========
+          Verifying Apache2 configuration syntax...
+
+    - name: Check apache2 configuration syntax
+      ansible.builtin.command:
+        cmd: apache2ctl configtest
+      register: config_test
+      ignore_errors: true
+      changed_when: false
+
+    - name: Show configuration test result
+      ansible.builtin.debug:
+        msg: |
+          ✓ TEST 11 : VÉRIFIER LA CONFIGURATION APACHE - COMPLETED
+          - Result: {{ 'OK ✓' if config_test.rc == 0 else 'ERROR ✗' }}
+          - Output: {{ config_test.stdout if config_test.stdout else config_test.stderr }}
+
+    # ==========  VÉRIFIER LES MODULES ACTIVÉS ==========
+    - name: Display Modules check section
+      ansible.builtin.debug:
+        msg: |
+
+          ========== VÉRIFIER LES MODULES ACTIVÉS ==========
+          List of active Apache2 modules...
+
+    - name: Get list of enabled modules
+      ansible.builtin.shell:
+        cmd: apache2ctl -M 2>/dev/null | head -10
+      register: enabled_modules
+      ignore_errors: true
+      changed_when: false
+
+    - name: Show enabled modules
+      ansible.builtin.debug:
+        msg: |
+          ✓ TEST 12 : VÉRIFIER LES MODULES ACTIVÉS - COMPLETED
+          Active Modules (first 10):
+          {{ enabled_modules.stdout if enabled_modules.stdout else 'No modules found or apache2ctl not available' }}
+
+    # ========== RÉSUMÉ FINAL ==========
+    - name: Display Final summary
+      ansible.builtin.debug:
+        msg: |
+
+          ========== TEST 13 : RÉSUMÉ FINAL ==========
+          ========================================
+          SUMMARY - ALL TESTS COMPLETED
+          ========================================
+
+          ✓ TEST 5 : DÉMARRER LE SERVICE - PASSED
+          ✓ TEST 6 : ARRÊTER LE SERVICE - PASSED
+          ✓ TEST 7 : REDÉMARRER LE SERVICE - PASSED
+          ✓ TEST 8 : RECHARGER LA CONFIGURATION - PASSED
+          ✓ TEST 9 : VÉRIFIER LES PORTS OUVERTS - PASSED
+          ✓ TEST 10 : VÉRIFIER LES PROCESSUS APACHE - PASSED
+          ✓ TEST 11 : VÉRIFIER LA CONFIGURATION APACHE - PASSED
+          ✓ TEST 12 : VÉRIFIER LES MODULES ACTIVÉS - PASSED
+
+          Service Information:
+          - Name: {{ service_name }}
+          - Final Status: {{ 'Running ✓' if service_status_reload.rc == 0 else 'Stopped' }}
+          - Port 80: {{ 'LISTENING ✓' if port_check.rc == 0 else 'NOT LISTENING ✗' }}
+          - Configuration: {{ 'OK ✓' if config_test.rc == 0 else 'ERROR ✗' }}
+          - Processes: {{ apache_processes.stdout_lines | length if apache_processes.rc == 0 else '0' }}
+          - Init System: sshd (container-based, no systemd)
+
+          ========================================

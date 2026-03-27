@@ -1,0 +1,71 @@
+---
+- name: add write permissions for all users to file /tmp/vinci
+  hosts: client1,client2
+  tasks:
+    # Créer le fichier /tmp/vinci s'il n'existe pas déjà
+    - name: Create file /tmp/vinci if it does not exist
+      ansible.builtin.file:
+        path: /tmp/vinci
+        state: touch
+        mode: "0444"
+
+    # Vérifier les permissions et la propriété du fichier /tmp/vinci
+    - name: Verify we're running as nobody BEFORE
+      ansible.builtin.shell:
+        cmd: whoami
+      become: true
+      become_user: nobody
+      register: user_before
+
+    # Afficher l'utilisateur actuel avant la modification des permissions
+    - name: Display user BEFORE
+      ansible.builtin.debug:
+        msg: "Running as: {{ user_before.stdout }}"
+
+    # Vérifier les permissions et la propriété du fichier /tmp/vinci
+    - name: Try to write as normal user (SHOULD FAIL with 0444)
+      ansible.builtin.shell:
+        cmd: echo "test from nobody" >> /tmp/vinci
+      become: true # Utiliser l'élévation de privilèges pour exécuter la commande en tant que "nobody"
+      become_user: nobody
+      ignore_errors: true
+      register: write_test_before
+
+    # Afficher le résultat de la tentative d'écriture avant la modification des permissions
+    - name: Check if write succeeded (BEFORE)
+      ansible.builtin.debug:
+        msg: "Return code: {{ write_test_before.rc }} - {% if write_test_before is succeeded %}WRITE SUCCESS (unexpected!){% else %}WRITE FAILED - permissions denied (expected){% endif %}"
+
+    # Afficher le message d'erreur si la tentative d'écriture a echoué
+    - name: Display error message if any
+      ansible.builtin.debug:
+        msg: "Error: {{ write_test_before.stderr }}"
+      when: write_test_before.rc != 0
+
+    # ==================================set permissions to 0666 for all users==================================
+
+    # Modifier les permissions du fichier /tmp/vinci
+    - name: Set permissions (write for all) for file /tmp/vinci
+      ansible.builtin.file:
+        path: /tmp/vinci
+        mode: "0666"
+
+    # Vérifier les permissions et la propriété du fichier /tmp/vinci après la modification
+    - name: Try to write as normal user (SHOULD SUCCEED with 0666)
+      ansible.builtin.shell:
+        cmd: echo "test from nobody" >> /tmp/vinci
+      become: true
+      become_user: nobody
+      ignore_errors: true
+      register: write_test_after
+
+    # Afficher le résultat de la tentative d'écriture après la modification des permissions
+    - name: Check if write succeeded (AFTER)
+      ansible.builtin.debug:
+        msg: "Return code: {{ write_test_after.rc }} - {% if write_test_after is succeeded %}WRITE SUCCESS (expected!){% else %}WRITE FAILED (unexpected){% endif %}"
+
+    # Afficher le message d'erreur si la tentative d'écriture a échoué après la modification des permissions
+    - name: Display error message if any
+      ansible.builtin.debug:
+        msg: "Error: {{ write_test_after.stderr }}"
+      when: write_test_after.rc != 0

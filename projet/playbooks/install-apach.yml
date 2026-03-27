@@ -1,0 +1,44 @@
+---
+- name: Install Apache 2
+  hosts: localhost
+
+  tasks:
+    # Mettre à jour le cache des paquets pour s'assurer d'avoir les dernières versions disponibles
+    - name: update apt cache
+      ansible.builtin.apt:
+        update_cache: yes
+    # Vérifier si le paquet apache2 est déjà installé pour éviter de le réinstaller inutilement
+    - name: check if apache2 is already installed
+      ansible.builtin.apt:
+        name: apache2
+        state: present
+      register: apache_check
+      # Afficher un message indiquant si Apache est déjà installé ou non
+    - name: check apache installation status
+      ansible.builtin.debug:
+        msg: "{{ 'Apache is already installed.' if apache_check.changed == False else 'Apache is not installed, proceeding with installation.' }}"
+
+    # Installer le paquet apache2 pour avoir le serveur web Apache sur la machine
+    - name: Install apache httpd
+      ansible.builtin.apt:
+        name: apache2
+        state: present
+    # Afficher la version de Apache installée
+    - name: print apache2 version
+      # Utiliser la commande "apache2 -v" pour obtenir la version de Apache
+      ansible.builtin.command: apache2 -v
+      # Utiliser "register" pour stocker la sortie de la commande dans une variable appelée "apache_version"
+      register: apache_version
+      # Afficher la version de Apache en utilisant la variable "apache_version" qui contient la sortie de la commande précédente
+    - name: display apache version
+      ansible.builtin.debug:
+        var: apache_version.stdout
+
+    # - name: desinstall apache2
+    #   ansible.builtin.apt:
+    #     name: apache2
+    #     state: absent
+
+    # - name: check apache uninstallation status
+    #   ansible.builtin.debug:
+    #     msg: "Apache2 has been uninstalled."

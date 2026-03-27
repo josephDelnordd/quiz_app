@@ -1,0 +1,102 @@
+---
+- name: Create user pierre on remote machines
+  hosts: all
+  become: true
+  become_user: root
+  tasks:
+    # ========== 1. Vérifier l'absence de l'utilisateur pierre ==========
+    - name: Check if user pierre exists BEFORE creation
+      ansible.builtin.shell:
+        cmd: id pierre 2>/dev/null && echo "USER_EXISTS" || echo "USER_NOT_EXISTS"
+      register: pierre_before
+      ignore_errors: true
+
+    - name: Show user status BEFORE creation
+      ansible.builtin.debug:
+        msg: "User pierre status BEFORE: {{ pierre_before.stdout }}"
+
+    # ========== 2. Créer l'utilisateur pierre ==========
+    - name: Create user pierre with home directory and bash shell
+      ansible.builtin.user:
+        name: pierre
+        home: /home/pierre
+        shell: /bin/bash
+        state: present
+        createhome: yes
+      register: user_created
+
+    - name: Show user creation result
+      ansible.builtin.debug:
+        msg: "User pierre created successfully"
+
+    # ========== 3. Vérifier la création de l'utilisateur ==========
+    - name: Check if user pierre exists AFTER creation
+      ansible.builtin.shell:
+        cmd: id pierre
+      register: pierre_after
+
+    - name: Show user status AFTER creation
+      ansible.builtin.debug:
+        msg: "User pierre info:\n{{ pierre_after.stdout }}"
+
+    # ========== 4. Vérifier le répertoire personnel ==========
+    - name: Check home directory of pierre
+      ansible.builtin.stat:
+        path: /home/pierre
+      register: home_dir
+
+    - name: Show home directory status
+      ansible.builtin.debug:
+        msg: "Home directory /home/pierre exists: {{ home_dir.stat.exists }} (mode: {{ home_dir.stat.mode }})"
+
+    # ========== 5. Vérifier le shell ==========
+    - name: Check shell of user pierre
+      ansible.builtin.shell:
+        cmd: grep "^pierre:" /etc/passwd
+      register: pierre_passwd
+
+    - name: Show shell configuration
+      ansible.builtin.debug:
+        msg: "User pierre configuration:\n{{ pierre_passwd.stdout }}"
+
+    # ========== 6. Lister les fichiers du répertoire personnel ==========
+    - name: List files in pierre home directory
+      ansible.builtin.shell:
+        cmd: ls -la /home/pierre
+      register: home_files
+
+    - name: Show home directory content
+      ansible.builtin.debug:
+        msg: "Home directory content:\n{{ home_files.stdout }}"
+
+    # ========== 7. Vérifier les groupes de pierre ==========
+    - name: Check groups of user pierre
+      ansible.builtin.shell:
+        cmd: groups pierre
+      register: pierre_groups
+
+    - name: Show user groups
+      ansible.builtin.debug:
+        msg: "User pierre groups: {{ pierre_groups.stdout }}"
+
+    # ========== 8. Afficher un résumé final ==========
+    - name: Show final summary
+      ansible.builtin.debug:
+        msg: |
+          ========================================
+          ✓ USER CREATION COMPLETED SUCCESSFULLY
+          ========================================
+
+          User Details:
+          - Name: pierre
+          - Home: /home/pierre
+          - Shell: /bin/bash
+          - Status: CREATED ✓
+
+          Verification:
+          {{ pierre_after.stdout }}
+
+          Configuration:
+          {{ pierre_passwd.stdout }}
+
+          ========================================

@@ -1,0 +1,39 @@
+---
+# .ansible-lint
+
+profile: null
+
+exclude_paths:
+  - .cache/
+  - test/fixtures/formatting-before/
+  - test/fixtures/formatting-prettier/
+
+skip_list:
+  - skip_this_tag
+
+enable_list:
+  - args
+  - empty-string-compare
+  - no-log-password
+  - no-same-owner
+  - name[prefix]
+  - galaxy-version-incorrect
+  - yaml
+
+warn_list:
+  - skip_this_tag
+  - experimental
+
+offline: true
+
+extra_vars:
+  foo: bar
+  multiline_string_variable: |
+    line1
+    line2
+  complex_variable: ":{;\t$()"
+
+kinds:
+  - yaml: "**/*.yaml-too"
+
+task_name_prefix: "{stem} | "

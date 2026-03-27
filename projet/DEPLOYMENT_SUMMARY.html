@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Application - Deployment Summary</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 14px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 50px;
+        }
+        .card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 12px;
+            padding: 30px;
+            color: white;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            cursor: pointer;
+        }
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.25);
+        }
+        .card h3 {
+            margin: 0 0 15px 0;
+            font-size: 22px;
+            font-weight: 600;
+        }
+        .card .distro {
+            font-size: 12px;
+            opacity: 0.95;
+            margin-bottom: 15px;
+        }
+        .card .url {
+            display: block;
+            font-weight: bold;
+            word-break: break-all;
+            margin-top: auto;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255,255,255,0.2);
+            font-size: 15px;
+        }
+        .info-section {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border-left: 5px solid #667eea;
+        }
+        .info-section h3 {
+            margin-top: 0;
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+        }
+        .info-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .info-item label {
+            color: #666;
+            font-size: 11px;
+            font-weight: bold;
+            display: block;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+        .info-item value {
+            color: #333;
+            font-size: 14px;
+            display: block;
+            font-weight: 500;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: 600;
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+        tr:hover {
+            background: #f8f9fa;
+        }
+        .badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .badge-ubuntu {
+            background: #dd4814;
+            color: white;
+        }
+        .badge-rocky {
+            background: #10b981;
+            color: white;
+        }
+        .badge-success {
+            background: #10b981;
+            color: white;
+        }
+        .badge-async {
+            background: #f59e0b;
+            color: white;
+        }
+        .link {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.3s ease;
+        }
+        .link:hover {
+            color: #764ba2;
+            text-decoration: underline;
+        }
+        footer {
+            text-align: center;
+            margin-top: 50px;
+            padding-top: 20px;
+            border-top: 1px solid #e0e0e0;
+            color: #999;
+            font-size: 12px;
+        }
+        .timestamp {
+            color: #999;
+            font-size: 12px;
+        }
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .launch-mode {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .launch-mode strong {
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Quiz Application</h1>
+        <p class="subtitle">Deployment Summary - <span class="timestamp">2026-03-27T11:05:25Z</span></p>
+
+        <div class="launch-mode">
+            <strong>⚡ Launch Mode:</strong> Systemd Service        </div>
+
+        <section class="grid">
+            <a href="http://localhost:3003" class="card" target="_blank" title="Open Client 1">
+                <div>
+                    <h3>Client 1</h3>
+                    <div class="distro"><span class="badge badge-ubuntu">🐧 Ubuntu</span></div>
+                </div>
+                <div class="url">http://localhost:3003</div>
+            </a>
+
+            <a href="http://localhost:3004" class="card" target="_blank" title="Open Client 2">
+                <div>
+                    <h3>Client 2</h3>
+                    <div class="distro"><span class="badge badge-ubuntu">🐧 Ubuntu</span></div>
+                </div>
+                <div class="url">http://localhost:3004</div>
+            </a>
+
+            <a href="http://localhost:3005" class="card" target="_blank" title="Open Client 3">
+                <div>
+                    <h3>Client 3</h3>
+                    <div class="distro"><span class="badge badge-rocky">🏔️ Rocky</span></div>
+                </div>
+                <div class="url">http://localhost:3005</div>
+            </a>
+
+            <a href="http://localhost:3006" class="card" target="_blank" title="Open Client 4">
+                <div>
+                    <h3>Client 4</h3>
+                    <div class="distro"><span class="badge badge-rocky">🏔️ Rocky</span></div>
+                </div>
+                <div class="url">http://localhost:3006</div>
+            </a>
+        </section>
+
+        <section class="info-section">
+            <h3><span class="section-title">📊 Application Details</span></h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <label>Application Name</label>
+                    <value>quiz-ansible</value>
+                </div>
+                <div class="info-item">
+                    <label>Application User</label>
+                    <value>appuser</value>
+                </div>
+                <div class="info-item">
+                    <label>Application Path</label>
+                    <value>/opt/quiz-ansible</value>
+                </div>
+                <div class="info-item">
+                    <label>Node.js Version</label>
+                    <value>v23.11.1</value>
+                </div>
+                <div class="info-item">
+                    <label>npm Version</label>
+                    <value>10.9.2</value>
+                </div>
+                <div class="info-item">
+                    <label>Serve Version</label>
+                    <value>14.2.6</value>
+                </div>
+            </div>
+        </section>
+
+        <section class="info-section">
+            <h3><span class="section-title">🐳 Docker Port Mappings</span></h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Client</th>
+                        <th>Distribution</th>
+                        <th>Internal Port</th>
+                        <th>Docker Port</th>
+                        <th>URL</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>client1</strong></td>
+                        <td><span class="badge badge-ubuntu">Ubuntu</span></td>
+                        <td>3000</td>
+                        <td>3003</td>
+                        <td><a href="http://localhost:3003" target="_blank" class="link">http://localhost:3003</a></td>
+                        <td><span class="badge badge-success">✅ Running</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>client2</strong></td>
+                        <td><span class="badge badge-ubuntu">Ubuntu</span></td>
+                        <td>3000</td>
+                        <td>3004</td>
+                        <td><a href="http://localhost:3004" target="_blank" class="link">http://localhost:3004</a></td>
+                        <td><span class="badge badge-success">✅ Running</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>client3</strong></td>
+                        <td><span class="badge badge-rocky">Rocky</span></td>
+                        <td>3000</td>
+                        <td>3005</td>
+                        <td><a href="http://localhost:3005" target="_blank" class="link">http://localhost:3005</a></td>
+                        <td><span class="badge badge-success">✅ Running</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>client4</strong></td>
+                        <td><span class="badge badge-rocky">Rocky</span></td>
+                        <td>3000</td>
+                        <td>3006</td>
+                        <td><a href="http://localhost:3006" target="_blank" class="link">http://localhost:3006</a></td>
+                        <td><span class="badge badge-success">✅ Running</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="info-section">
+            <h3><span class="section-title">🖥️ Service Status</span></h3>
+            <div class="info-grid">
+                <div class="info-item">
+                    <label>Service Type</label>
+                    <value><span class="badge badge-success">Systemd</span></value>
+                </div>
+                <div class="info-item">
+                    <label>Service Status</label>
+                    <value><span class="badge badge-success">✅ Running</span></value>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            <p>🚀 Deployed with <strong>Ansible</strong> | Generated on 2026-03-27T11:05:25Z</p>
+            <p>For more information, see DEPLOYMENT_SUMMARY.md</p>
+        </footer>
+    </div>
+</body>
+</html>

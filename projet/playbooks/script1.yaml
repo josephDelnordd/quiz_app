@@ -1,0 +1,58 @@
+---
+- name: create script1.sh that create an empty file /root/test and set permission to the script1.sh
+  hosts: client1
+  tasks:
+    # créer le script1.sh avec le contenu spécifié et les permissions 0755
+    - name: Create script1.sh
+      ansible.builtin.copy:
+        dest: /root/script1.sh
+        content: |
+          #!/bin/bash
+          touch /root/test
+        mode: "0755"
+
+    # verifier les permissions du script
+    - name: Verify script1.sh permissions
+      ansible.builtin.stat:
+        path: /root/script1.sh
+      register: script_stat
+
+    # afficher les permissions
+    - name: Show script1.sh permissions
+      ansible.builtin.debug:
+        msg: "script1.sh permissions: {{ script_stat.stat.mode }}"
+
+    # afficher le contenu du script et l'enregistrer dans une variable
+    - name: Show script1.sh content
+      ansible.builtin.shell:
+        cmd: cat /root/script1.sh
+      register: script_content
+
+    # afficher le contenu du script1.sh pour vérification
+    - name: Display content
+      ansible.builtin.debug:
+        msg: "script1.sh content:\n{{ script_content.stdout }}"
+
+    # exécuter le script1.sh et enregistrer la sortie
+    - name: Run script1.sh
+      ansible.builtin.shell:
+        cmd: /root/script1.sh
+      become: true
+      become_user: root
+      register: script_output
+
+    # afficher la sortie du script pour vérification
+    - name: Display script output
+      ansible.builtin.debug:
+        msg: "Script output: {{ script_output.stdout }}"
+
+    # vérifier que le fichier /root/test a été créé
+    - name: Verify /root/test was created
+      ansible.builtin.stat:
+        path: /root/test
+      register: test_file
+
+    # afficher si le fichier /root/test existe ou pas
+    - name: Show if file exists
+      ansible.builtin.debug:
+        msg: "File /root/test exists: {{ test_file.stat.exists }}"

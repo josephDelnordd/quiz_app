@@ -1,0 +1,30 @@
+---
+- name: Créer un fichier avec contenu
+  hosts: all
+  become: true
+
+  vars:
+    nom_fichier: config
+    fichier_path: /tmp
+    fichier_contenu: |
+      # Configuration application
+      [general]
+      name=myapp
+      version=1.0
+      enabled=true
+
+  tasks:
+    - name: Create file with content
+      ansible.builtin.copy:
+        content: "{{ fichier_contenu }}"
+        dest: "{{ fichier_path }}/{{ nom_fichier }}.conf"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Display file info
+      ansible.builtin.debug:
+        msg: |
+          ✓ File created with content
+          - Path: {{ fichier_path }}/{{ nom_fichier }}.conf
+          - Size: {{ fichier_contenu | length }} bytes

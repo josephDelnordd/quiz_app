@@ -1,0 +1,116 @@
+---
+- name: Créer un playbook qui met à jour un fichier de configuration Apache, puis redémarre le service Apache uniquement si ce fichier est modifié.
+  hosts: ubuntu
+  become: true
+  become_user: root
+
+  vars:
+    # 📋 Variables Apache
+    apache_service_name: apache2
+    apache_package_name: apache2
+    apache_config_path: /etc/apache2/apache2.conf
+    apache_doc_root: /var/www/html
+
+    # 📋 Variables fichiers
+    index_file_controller: /root/index.html
+    index_file_remote: /var/www/html/index.html
+    index_file_mode: "0644"
+
+    # 📋 Variables propriétaire/groupe
+    apache_user: www-data
+    apache_group: www-data
+
+    # 📋 Variables contenu HTML
+    html_title: "Bienvenue sur mon serveur Apache"
+    html_heading: "Bonjour, ceci est une page d'accueil personnalisée pour Apache!"
+    html_description: "Cette page a été créée et déployée via Ansible."
+
+  handlers:
+    - name: Redémarrer Apache
+      ansible.builtin.service:
+        name: "{{ apache_service_name }}"
+        state: restarted
+        enabled: yes
+
+  tasks:
+    - name: créer le fichier index.html sur le contrôleur Ansible
+      ansible.builtin.copy:
+        content: |
+          <html>
+          <head>
+            <title>{{ html_title }}</title>
+          </head>
+          <body>
+            <h1>{{ html_heading }}</h1>
+            <p>{{ html_description }}</p>
+          </body>
+          </html>
+        dest: "{{ index_file_controller }}"
+        mode: "{{ index_file_mode }}"
+      register: create_index_result
+      delegate_to: localhost
+      run_once: true
+
+    - name: Afficher le resultat de la création du fichier index.html
+      ansible.builtin.debug:
+        msg: "Fichier index.html créé: {{ create_index_result.changed }}"
+      delegate_to: localhost
+      run_once: true
+
+    - name: vérifier si Apache est installé sur les clients distants ubuntu.
+      ansible.builtin.apt:
+        name: "{{ apache_package_name }}"
+        state: present
+        update_cache: yes
+      register: apache_installed
+
+    - name: Afficher le résultat de la vérification d'Apache
+      ansible.builtin.debug:
+        msg: "Apache est installé: {{ apache_installed.changed }}"
+
+    - name: installer Apache si ce n'est pas déjà fait
+      ansible.builtin.apt:
+        name: "{{ apache_package_name }}"
+        state: present
+        update_cache: yes
+      when: not apache_installed.changed
+
+    - name: Afficher le resultat de l'installation d'Apache
+      ansible.builtin.debug:
+        msg: "Apache installé: {{ apache_installed.changed }}"
+
+    - name: Mettre à jour Apache2 s'il est déjà installé
+      ansible.builtin.apt:
+        name: "{{ apache_package_name }}"
+        state: latest
+        update_cache: yes
+      when: apache_installed.changed
+
+    - name: Afficher le resultat de la mise à jour d'Apache
+      ansible.builtin.debug:
+        msg: "Apache mis à jour: {{ apache_installed.changed }}"
+
+    - name: démarrer et activer Apache
+      ansible.builtin.service:
+        name: "{{ apache_service_name }}"
+        state: started
+        enabled: yes
+      register: apache_service
+
+    - name: Afficher le résultat du démarrage et de l'activation d'Apache
+      ansible.builtin.debug:
+        msg: "Apache démarré: {{ apache_service.changed }}. Apache activé: {{ apache_service.changed }}"
+
+    - name: copier le fichier index.html du contrôleur vers les clients distants
+      ansible.builtin.copy:
+        src: "{{ index_file_controller }}"
+        dest: "{{ index_file_remote }}"
+        mode: "{{ index_file_mode }}"
+        owner: "{{ apache_user }}"
+        group: "{{ apache_group }}"
+      register: copy_index_result
+      notify: Redémarrer Apache
+
+    - name: Afficher un message de succès de copie et de redémarrage
+      ansible.builtin.debug:
+        msg: "Fichier index.html copié: {{ copy_index_result.changed }}. Redémarrage de Apache: {{ apache_service.changed }}"
